@@ -35,6 +35,7 @@ type Entry = {
   kind: Kind;
   day: string;
   at_time: string | null;
+  end_time: string | null;
   title: string;
   detail: string;
   assignee: number | null;
@@ -98,6 +99,11 @@ function dateLabel(key: string) {
     weekdays[d.getUTCDay()] +
     ")"
   );
+}
+function eventTime(e: Entry) {
+  if (!e.at_time) return "종일";
+  const start = e.at_time.slice(0, 5);
+  return e.end_time ? start + "–" + e.end_time.slice(0, 5) : start;
 }
 function onDay(e: Entry, key: string) {
   return (
@@ -385,9 +391,23 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
       day: value("day") || editing?.day || today(),
       detail: value("detail"),
       at_time: value("time") || null,
+      end_time: value("end_time") || null,
       assignee: value("child") ? +value("child") : null,
       weekly_until: value("until") || null,
     };
+    if (body.end_time && (!body.at_time || body.end_time <= body.at_time)) {
+      const field = e.currentTarget.elements.namedItem(
+        body.at_time ? "end_time" : "time",
+      ) as HTMLInputElement;
+      field.setCustomValidity(
+        body.at_time
+          ? "종료 시간은 시작 시간보다 늦어야 해요."
+          : "시작 시간을 먼저 입력해 주세요.",
+      );
+      field.reportValidity();
+      field.setCustomValidity("");
+      return;
+    }
     if (body.weekly_until && body.weekly_until < body.day) {
       warn("반복 종료일을 시작일 이후로 정해 주세요.");
       return;
@@ -424,9 +444,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
             {e.done && <Check size={17} />}
           </button>
         ) : (
-          !memo && (
-            <strong className="hour">{e.at_time?.slice(0, 5) || "종일"}</strong>
-          )
+          !memo && <strong className="hour">{eventTime(e)}</strong>
         )}
         <div className="grow">
           <div className="line">
@@ -826,7 +844,8 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                                 className={"summary t" + e.assignee}
                                 key={e.id}
                               >
-                                {e.at_time?.slice(0, 5)} {e.title}
+                                {e.at_time && <b>{eventTime(e)}</b>}
+                                {e.title}
                               </small>
                             ))}
                           {!month && items.length > 3 && (
@@ -1139,7 +1158,11 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                   )}
                   {(modal.kind === "event" || modal.kind === "task") && (
                     <>
-                      <div className="pair">
+                      <div
+                        className={
+                          modal.kind === "event" ? "pair event-times" : "pair"
+                        }
+                      >
                         <label>
                           {modal.kind === "event" ? "날짜" : "마감일"}
                           <input
@@ -1150,16 +1173,30 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                           />
                         </label>
                         <label>
-                          시간
+                          {modal.kind === "event" ? "시작 시간" : "마감 시간"}
                           <input
                             name="time"
                             type="time"
                             defaultValue={editing?.at_time?.slice(0, 5)}
                           />
                         </label>
+                        {modal.kind === "event" && (
+                          <label>
+                            종료 시간
+                            <input
+                              name="end_time"
+                              type="time"
+                              defaultValue={editing?.end_time?.slice(0, 5)}
+                            />
+                          </label>
+                        )}
                       </div>
                       {modal.kind === "event" && (
                         <>
+                          <p className="tip">
+                            종료 시간은 생략할 수 있어요. 두 시간 모두 비우면
+                            종일 일정이 돼요.
+                          </p>
                           <label className="line">
                             <input
                               type="checkbox"

@@ -558,3 +558,41 @@ dialog input[type="checkbox"] {
     display: none;
   }
 }
+.event-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 0;
+}
+.event-times label:first-child {
+  grid-column: 1 / -1;
+}
+.event-times input[type="time"] {
+  padding-inline: 9px;
+}
+.hour {
+  white-space: nowrap;
+}
+.week .summary b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .entry:has(.hour) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .entry .hour {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .entry .hour + .grow {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .entry:has(.hour) .sub {
+    grid-column: 2;
+    grid-row: 1;
+    padding-block: 2px;
+  }
+}
