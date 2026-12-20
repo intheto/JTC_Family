@@ -23,26 +23,25 @@ import {
   Coins,
   Gamepad2,
   Banknote,
-  ChevronDown,
+  CalendarRange,
   RefreshCw,
 } from "lucide-react";
 import { db, type Profile, roles } from "./db";
 import "./board.css";
+import {
+  type Entry,
+  type Kind,
+  shift,
+  today,
+  dateOf,
+  dateLabel,
+  eventTime,
+  onDay,
+  weekdays,
+} from "./calendar";
+import Timetable from "./Timetable";
+const views = ["주간", "월간", "시간표"] as const;
 const client = db!;
-type Kind = "task" | "event" | "memo";
-type Entry = {
-  id: string;
-  kind: Kind;
-  day: string;
-  at_time: string | null;
-  end_time: string | null;
-  title: string;
-  detail: string;
-  assignee: number | null;
-  creator: number;
-  done: boolean;
-  weekly_until: string | null;
-};
 type Book = {
   id: string;
   title: string;
@@ -77,45 +76,6 @@ type DialogState =
 const tabs = ["일정", "할 일", "독서", "가족 소식", "JTC 지갑"];
 const icons = [CalendarDays, ClipboardCheck, BookOpen, MessagesSquare, Wallet];
 const labels = { event: "일정", task: "할 일", memo: "가족 소식" };
-const weekdays = "일월화수목금토";
-const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(
-    new Date(),
-  );
-const dateOf = (key: string) => new Date(key + "T12:00:00Z");
-function shift(key: string, n: number) {
-  const d = dateOf(key);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-function dateLabel(key: string) {
-  const d = dateOf(key);
-  return (
-    d.getUTCMonth() +
-    1 +
-    "월 " +
-    d.getUTCDate() +
-    "일 (" +
-    weekdays[d.getUTCDay()] +
-    ")"
-  );
-}
-function eventTime(e: Entry) {
-  if (!e.at_time) return "종일";
-  const start = e.at_time.slice(0, 5);
-  return e.end_time ? start + "–" + e.end_time.slice(0, 5) : start;
-}
-function onDay(e: Entry, key: string) {
-  return (
-    e.day === key ||
-    !!(
-      e.weekly_until &&
-      e.day < key &&
-      e.weekly_until >= key &&
-      dateOf(e.day).getUTCDay() === dateOf(key).getUTCDay()
-    )
-  );
-}
 function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
@@ -239,7 +199,9 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
   const [tab, go] = useState(0),
     [child, choose] = useState(parent ? -1 : slot);
   const [day, setDay] = useState(today),
-    [month, setMonth] = useState(false);
+    [view, setView] = useState<(typeof views)[number]>("주간");
+  const month = view === "월간";
+  const [detailId, inspect] = useState<string>();
   const [entries, setEntries] = useState<Entry[]>([]),
     [books, setBooks] = useState<Book[]>([]),
     [orders, setOrders] = useState<Order[]>([]);
@@ -330,6 +292,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
   const events = filtered
     .filter((e) => e.kind === "event")
     .sort((a, b) => (a.at_time || "").localeCompare(b.at_time || ""));
+  const selectedEvent = events.find((e) => e.id === detailId);
   const shelf = books.filter((b) => child < 0 || b.child === child);
   const pending = shelf.filter((b) => b.report && !b.coins);
   const dayStart = month ? day.slice(0, 8) + "01" : day;
@@ -772,7 +735,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
             {tab === 0 && (
               <>
                 <section className="panel calendar">
-                  <div className="row">
+                  <div className="row calendar-controls">
                     <div className="line">
                       <button
                         aria-label="이전"
@@ -802,61 +765,91 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       <button className="sub" onClick={() => setDay(today())}>
                         오늘
                       </button>
-                      <button className="sub" onClick={() => setMonth(!month)}>
-                        {month ? "주간 보기" : "월간 보기"}
-                        <ChevronDown size={15} />
-                      </button>
+                      <div
+                        className="view-modes"
+                        role="group"
+                        aria-label="일정 보기 방식"
+                      >
+                        {views.map((mode) => (
+                          <button
+                            key={mode}
+                            aria-pressed={mode === view}
+                            onClick={() => setView(mode)}
+                          >
+                            {mode === "시간표" && <CalendarRange size={15} />}
+                            {mode}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  <div className={month ? "days" : "days week"}>
-                    {[...weekdays].map((w) => (
-                      <small key={w}>{w}</small>
-                    ))}
-                    {Array.from({ length: month ? 42 : 7 }, (_, i) => {
-                      const key = shift(first, i),
-                        items = events.filter((e) => onDay(e, key));
-                      return (
-                        <button
-                          key={key}
-                          aria-label={
-                            dateLabel(key) + " 일정 " + items.length + "개"
-                          }
-                          className={
-                            key === day
-                              ? "picked"
-                              : key === today()
-                                ? "now"
-                                : month && key.slice(5, 7) !== day.slice(5, 7)
-                                  ? "outside"
-                                  : ""
-                          }
-                          onClick={() => setDay(key)}
-                        >
-                          <b>{+key.slice(-2)}</b>
-                          <span>
-                            {items.slice(0, 4).map((e) => (
-                              <i key={e.id} className={"dot t" + e.assignee} />
-                            ))}
-                          </span>
-                          {!month &&
-                            items.slice(0, 3).map((e) => (
-                              <small
-                                className={"summary t" + e.assignee}
-                                key={e.id}
-                              >
-                                {e.at_time && <b>{eventTime(e)}</b>}
-                                {e.title}
+                  {view === "시간표" ? (
+                    <Timetable
+                      first={first}
+                      selected={day}
+                      events={events}
+                      names={names}
+                      childrenShown={child < 0 ? [2, 3, 4] : [child]}
+                      onSelect={setDay}
+                      onInspect={(date, id) => {
+                        setDay(date);
+                        inspect(id);
+                      }}
+                    />
+                  ) : (
+                    <div className={month ? "days" : "days week"}>
+                      {[...weekdays].map((w) => (
+                        <small key={w}>{w}</small>
+                      ))}
+                      {Array.from({ length: month ? 42 : 7 }, (_, i) => {
+                        const key = shift(first, i),
+                          items = events.filter((e) => onDay(e, key));
+                        return (
+                          <button
+                            key={key}
+                            aria-label={
+                              dateLabel(key) + " 일정 " + items.length + "개"
+                            }
+                            className={
+                              key === day
+                                ? "picked"
+                                : key === today()
+                                  ? "now"
+                                  : month && key.slice(5, 7) !== day.slice(5, 7)
+                                    ? "outside"
+                                    : ""
+                            }
+                            onClick={() => setDay(key)}
+                          >
+                            <b>{+key.slice(-2)}</b>
+                            <span>
+                              {items.slice(0, 4).map((e) => (
+                                <i
+                                  key={e.id}
+                                  className={"dot t" + e.assignee}
+                                />
+                              ))}
+                            </span>
+                            {!month &&
+                              items.slice(0, 3).map((e) => (
+                                <small
+                                  className={"summary t" + e.assignee}
+                                  key={e.id}
+                                >
+                                  {e.at_time && <b>{eventTime(e)}</b>}
+                                  {e.title}
+                                </small>
+                              ))}
+                            {!month && items.length > 3 && (
+                              <small className="summary">
+                                +{items.length - 3}개
                               </small>
-                            ))}
-                          {!month && items.length > 3 && (
-                            <small className="summary">
-                              +{items.length - 3}개
-                            </small>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </section>
                 <div className="columns">
                   <section className="panel">
@@ -1082,6 +1075,38 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
           </>
         )}
       </main>
+      {selectedEvent && (
+        <Modal
+          title={dateLabel(day) + " 일정"}
+          close={() => inspect(undefined)}
+        >
+          <div className="line">
+            {tag(selectedEvent.assignee)}
+            <strong>{eventTime(selectedEvent)}</strong>
+          </div>
+          <h3 className="booktitle">{selectedEvent.title}</h3>
+          {selectedEvent.detail && (
+            <p className="detail">{selectedEvent.detail}</p>
+          )}
+          {selectedEvent.weekly_until && (
+            <p className="tip">
+              매주 {weekdays[dateOf(day).getUTCDay()]}요일 ·{" "}
+              {selectedEvent.weekly_until}까지
+            </p>
+          )}
+          {parent && (
+            <button
+              className="primary wide"
+              onClick={() => {
+                inspect(undefined);
+                open("event", selectedEvent);
+              }}
+            >
+              일정 편집
+            </button>
+          )}
+        </Modal>
+      )}
       {modal && (
         <Modal
           title={
