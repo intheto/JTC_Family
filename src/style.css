@@ -1,49 +1,266 @@
-*{box-sizing:border-box}
-:root{font-family:'Pretendard Variable',sans-serif;color:#1b3834;background:#f7f9f5;letter-spacing:-.025em;font-synthesis:none;--green:#10846a;--line:#dae3df;--muted:#687b78}
-body,h1,h2,h3,p{margin:0}
-button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
-button,select{cursor:pointer}
-button{background:none;border:none;display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:0}
-button:disabled{cursor:wait;opacity:.65}
-button:focus-visible{outline:3px solid #ecad48;outline-offset:3px}
-svg{flex:none}
-.login-page{min-height:100svh;display:grid;place-items:center;padding:40px 24px;background:radial-gradient(ellipse at 85% 88%,#e9f5ed,transparent 58%),#f9faf5}
-.login-card{display:grid;grid-template-columns:1fr 1fr;width:min(1060px,100%);background:white;border-radius:32px;overflow:hidden;box-shadow:0 24px 80px #164c3a13,0 3px 10px #164c3a08}
-.scene{background:#b4e5f4 url('/garden.svg') center bottom/100% 100% no-repeat;padding:12% 9%;color:#104e48}
-.brand{display:flex;align-items:center;gap:10px;font-size:clamp(31px,3.25vw,44px);font-weight:850;letter-spacing:-.06em}
-.brand img{width:1.08em}
-.scene p{margin:14px 0 0 4px;letter-spacing:-.035em;color:#366865;font-size:clamp(16px,1.55vw,20px);font-weight:550}
-.login{padding:clamp(62px,6.5vw,88px) 13%;align-self:center}
-h1{font-size:32px;font-weight:780;letter-spacing:-.05em}
-.login p{color:var(--muted);margin:12px 0 38px;line-height:1.55;word-break:keep-all}
-label{font-weight:650;font-size:15px;display:block;margin:24px 0 10px}
-.field{display:flex;align-items:center;position:relative;color:#788984}
-.field>svg{pointer-events:none;position:absolute;left:17px}
-.field svg{width:20px;stroke-width:1.8}
-.field>svg:last-child{left:auto;right:17px}
-.field button{position:absolute;right:0;height:100%;width:54px}
-input,textarea,select{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0;width:100%;outline:none;color:#203c35}
-.field input,.field select{padding:0 45px 0 49px;height:56px;appearance:none}
-.field input:not(:placeholder-shown){letter-spacing:.32em}
-input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #10846a12}
-.field select:invalid,::placeholder{color:#879691;opacity:1}
-.primary{background:var(--green);color:white;border-radius:13px;font-weight:680;padding:14px 22px;transition:background .2s}
-.primary:hover{background:#076b56}
-.enter{width:100%;margin-top:32px;height:56px;font-size:17px;gap:10px}
-.status{font-size:14px;display:flex;justify-content:center;gap:6px;align-items:center;margin-top:23px;color:#b34e30;word-break:keep-all;text-align:center}
-.status:has(svg){color:#758883}
-@media(max-width:900px){.login{padding:54px 9%}.login-card{grid-template-columns:46% 54%}.scene{background-size:cover;background-position:47% bottom}}
-@media(max-width:720px){
-.login-page{padding:18px 14px}
-.login-card{grid-template-columns:100%;max-width:450px;border-radius:24px}
-.scene{height:clamp(182px,54vw,237px);padding:24px;background-size:100% 127%;background-position:center 21%}
-.brand{font-size:26px;gap:6px}
-.scene p{font-size:13px;margin:6px 0}
-.login{padding:30px 7% 26px}
-h1{font-size:26px}
-.login p{font-size:14px;margin:7px 0 23px}
-label{margin:18px 0 8px;font-size:14px}
-.field select,.field input,.enter{height:50px}
-.enter{margin-top:24px}
-.status{margin-top:16px;font-size:13px}
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family: "Pretendard Variable", sans-serif;
+  color: #1b3834;
+  background: #f7f9f5;
+  letter-spacing: -0.025em;
+  font-synthesis: none;
+  --green: #10846a;
+  --line: #dae3df;
+  --muted: #687b78;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  background: none;
+  border: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+button:focus-visible {
+  outline: 3px solid #ecad48;
+  outline-offset: 3px;
+}
+svg {
+  flex: none;
+}
+.login-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  background:
+    radial-gradient(ellipse at 85% 88%, #e9f5ed, transparent 58%), #f9faf5;
+}
+.login-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(1060px, 100%);
+  background: white;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 80px #164c3a13,
+    0 3px 10px #164c3a08;
+}
+.scene {
+  background: #b4e5f4 url("/garden.svg") center bottom/100% 100% no-repeat;
+  padding: 12% 9%;
+  color: #104e48;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(31px, 3.25vw, 44px);
+  font-weight: 850;
+  letter-spacing: -0.06em;
+}
+.brand img {
+  width: 1.08em;
+}
+.scene p {
+  margin: 14px 0 0 4px;
+  letter-spacing: -0.035em;
+  color: #366865;
+  font-size: clamp(16px, 1.55vw, 20px);
+  font-weight: 550;
+}
+.login {
+  padding: clamp(62px, 6.5vw, 88px) 13%;
+  align-self: center;
+}
+h1 {
+  font-size: 32px;
+  font-weight: 780;
+  letter-spacing: -0.05em;
+}
+.login p {
+  color: var(--muted);
+  margin: 12px 0 38px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+label {
+  font-weight: 650;
+  font-size: 15px;
+  display: block;
+  margin: 24px 0 10px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  position: relative;
+  color: #788984;
+}
+.field > svg {
+  pointer-events: none;
+  position: absolute;
+  left: 17px;
+}
+.field svg {
+  width: 20px;
+  stroke-width: 1.8;
+}
+.field > svg:last-child {
+  left: auto;
+  right: 17px;
+}
+.field button {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  width: 54px;
+}
+input,
+textarea,
+select {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 14px;
+  min-width: 0;
+  width: 100%;
+  outline: none;
+  color: #203c35;
+}
+.field input,
+.field select {
+  padding: 0 45px 0 49px;
+  height: 56px;
+  appearance: none;
+}
+.field input:not(:placeholder-shown) {
+  letter-spacing: 0.32em;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #10846a12;
+}
+.field select:invalid,
+::placeholder {
+  color: #879691;
+  opacity: 1;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  border-radius: 13px;
+  font-weight: 680;
+  padding: 14px 22px;
+  transition: background 0.2s;
+}
+.primary:hover {
+  background: #076b56;
+}
+.enter {
+  width: 100%;
+  margin-top: 32px;
+  height: 56px;
+  font-size: 17px;
+  gap: 10px;
+}
+.status {
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  margin-top: 23px;
+  color: #b34e30;
+  word-break: keep-all;
+  text-align: center;
+}
+.status:has(svg) {
+  color: #758883;
+}
+@media (max-width: 900px) {
+  .login {
+    padding: 54px 9%;
+  }
+  .login-card {
+    grid-template-columns: 46% 54%;
+  }
+  .scene {
+    background-size: cover;
+    background-position: 47% bottom;
+  }
+}
+@media (max-width: 720px) {
+  .login-page {
+    padding: 18px 14px;
+  }
+  .login-card {
+    grid-template-columns: 100%;
+    max-width: 450px;
+    border-radius: 24px;
+  }
+  .scene {
+    height: clamp(182px, 54vw, 237px);
+    padding: 24px;
+    background-size: 100% 127%;
+    background-position: center 21%;
+  }
+  .brand {
+    font-size: 26px;
+    gap: 6px;
+  }
+  .scene p {
+    font-size: 13px;
+    margin: 6px 0;
+  }
+  .login {
+    padding: 30px 7% 26px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .login p {
+    font-size: 14px;
+    margin: 7px 0 23px;
+  }
+  label {
+    margin: 18px 0 8px;
+    font-size: 14px;
+  }
+  .field select,
+  .field input,
+  .enter {
+    height: 50px;
+  }
+  .enter {
+    margin-top: 24px;
+  }
+  .status {
+    margin-top: 16px;
+    font-size: 13px;
+  }
 }
