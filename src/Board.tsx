@@ -73,9 +73,9 @@ type DialogState =
   | { kind: Kind; entry?: Entry }
   | { kind: "book" | "rates" }
   | { kind: "read"; id: string };
-const tabs = ["일정", "숙제", "독서", "가족 소식", "JTC 지갑"];
+const tabs = ["일정", "할 일", "독서", "가족 소식", "JTC 지갑"];
 const icons = [CalendarDays, ClipboardCheck, BookOpen, MessagesSquare, Wallet];
-const labels = { event: "일정", task: "숙제", memo: "가족 소식" };
+const labels = { event: "일정", task: "할 일", memo: "가족 소식" };
 const weekdays = "일월화수목금토";
 const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(
@@ -736,7 +736,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
               {
                 [
                   parent ? "우리 가족 일정" : "나의 일정",
-                  parent ? "숙제 관리" : "나의 숙제",
+                  parent ? "할 일 관리" : "나의 할 일",
                   parent ? "가족 책장" : "나의 책장",
                   "가족 소식",
                   "JTC 지갑",
@@ -857,7 +857,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                   <aside>
                     <section className="panel">
                       <header>
-                        <h2>남은 숙제</h2>
+                        <h2>남은 할 일</h2>
                         <button className="sub" onClick={() => go(1)}>
                           전체 보기 <ChevronRight size={15} />
                         </button>
@@ -867,7 +867,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                         .slice(0, 3)
                         .map(entryCard)}
                       {!tasks.some((e) => !e.done) && (
-                        <Empty>남은 숙제가 없어요.</Empty>
+                        <Empty>남은 할 일이 없어요.</Empty>
                       )}
                     </section>
                     <section className="panel">
@@ -899,7 +899,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                 <header>
                   <h2>
                     {tab === 1
-                      ? "남은 숙제 " +
+                      ? "남은 할 일 " +
                         tasks.filter((t) => !t.done).length +
                         "개"
                       : "우리 가족 게시판"}
@@ -915,7 +915,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                   : entries.some((e) => e.kind === "memo")) && (
                   <Empty>
                     {tab === 1
-                      ? "등록된 숙제가 없어요."
+                      ? "등록된 할 일이 없어요."
                       : "가족에게 전할 첫 소식을 남겨 보세요."}
                   </Empty>
                 )}
