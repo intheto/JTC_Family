@@ -274,16 +274,16 @@ article:last-child,
   --tint: #dcf5e9;
 }
 .t2 {
-  --ink: #376bac;
-  --tint: #e5f1ff;
+  --ink: #bc291e;
+  --tint: #ffe4dd;
 }
 .t3 {
-  --ink: #9d661d;
-  --tint: #fff2d6;
+  --ink: #205eb8;
+  --tint: #e2efff;
 }
 .t4 {
-  --ink: #995194;
-  --tint: #f7eafa;
+  --ink: #b41870;
+  --tint: #ffdef1;
 }
 .tick {
   width: 24px;
