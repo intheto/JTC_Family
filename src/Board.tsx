@@ -341,13 +341,17 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
       warn("제목을 입력해 주세요.");
       return;
     }
-    if (modal.kind === "book")
-      return save(
-        client
-          .from("books")
-          .insert({ title, child: +value("child") })
-          .select(),
-      );
+    if (modal.kind === "book") {
+      const assignments = form.getAll("child").map((id) => ({
+        title,
+        child: Number(id),
+      }));
+      if (!assignments.length) {
+        warn("책을 읽을 자녀를 한 명 이상 선택해 주세요.");
+        return;
+      }
+      return save(client.from("books").insert(assignments).select());
+    }
     const kind = modal.kind;
     const body = {
       title,
@@ -1146,7 +1150,31 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       defaultValue={editing?.title}
                     />
                   </label>
-                  {modal.kind !== "memo" && (
+                  {modal.kind === "book" && (
+                    <fieldset
+                      className="book-readers"
+                      disabled={busy}
+                      onChange={() => warn("")}
+                    >
+                      <legend>
+                        책을 읽을 자녀 <small>여러 명 선택 가능</small>
+                      </legend>
+                      <div>
+                        {names.slice(2).map((name, i) => (
+                          <label key={i} className={"line t" + (i + 2)}>
+                            <input
+                              type="checkbox"
+                              name="child"
+                              value={i + 2}
+                              defaultChecked={child === i + 2}
+                            />
+                            {name}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  {(modal.kind === "event" || modal.kind === "task") && (
                     <label>
                       대상
                       <select

@@ -382,6 +382,45 @@ dialog input[type="checkbox"] {
   height: 18px;
   accent-color: var(--green);
 }
+.book-readers {
+  border: 0;
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.book-readers legend {
+  padding: 0;
+  font-weight: 650;
+  font-size: 15px;
+}
+.book-readers small {
+  margin-left: 6px;
+}
+.book-readers > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+.book-readers label {
+  justify-content: center;
+  cursor: pointer;
+  margin: 0;
+  gap: 6px;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.book-readers label:has(:checked) {
+  background: var(--tint);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.book-readers input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
 .pair {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
