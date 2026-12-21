@@ -40,7 +40,7 @@ import {
   weekdays,
 } from "./calendar";
 import Timetable from "./Timetable";
-const views = ["주간", "월간", "시간표"] as const;
+const views = ["시간표", "월간"] as const;
 const client = db!;
 type Book = {
   id: string;
@@ -199,7 +199,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
   const [tab, go] = useState(0),
     [child, choose] = useState(parent ? -1 : slot);
   const [day, setDay] = useState(today),
-    [view, setView] = useState<(typeof views)[number]>("주간");
+    [view, setView] = useState<(typeof views)[number]>(views[0]);
   const month = view === "월간";
   const [detailId, inspect] = useState<string>();
   const [entries, setEntries] = useState<Entry[]>([]),
@@ -797,11 +797,11 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       }}
                     />
                   ) : (
-                    <div className={month ? "days" : "days week"}>
+                    <div className="days">
                       {[...weekdays].map((w) => (
                         <small key={w}>{w}</small>
                       ))}
-                      {Array.from({ length: month ? 42 : 7 }, (_, i) => {
+                      {Array.from({ length: 42 }, (_, i) => {
                         const key = shift(first, i),
                           items = events.filter((e) => onDay(e, key));
                         return (
@@ -815,7 +815,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                                 ? "picked"
                                 : key === today()
                                   ? "now"
-                                  : month && key.slice(5, 7) !== day.slice(5, 7)
+                                  : key.slice(5, 7) !== day.slice(5, 7)
                                     ? "outside"
                                     : ""
                             }
@@ -830,21 +830,6 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                                 />
                               ))}
                             </span>
-                            {!month &&
-                              items.slice(0, 3).map((e) => (
-                                <small
-                                  className={"summary t" + e.assignee}
-                                  key={e.id}
-                                >
-                                  {e.at_time && <b>{eventTime(e)}</b>}
-                                  {e.title}
-                                </small>
-                              ))}
-                            {!month && items.length > 3 && (
-                              <small className="summary">
-                                +{items.length - 3}개
-                              </small>
-                            )}
                           </button>
                         );
                       })}
