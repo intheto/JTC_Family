@@ -312,17 +312,6 @@ article:last-child,
   display: block;
   margin-top: 6px;
 }
-.cover {
-  display: grid;
-  place-items: center;
-  background: #fff1d7;
-  color: #a46d23;
-  width: 44px;
-  height: 52px;
-  border-radius: 5px 10px 10px 5px;
-  border-left: 4px solid #efcf96;
-  flex: none;
-}
 .gold {
   color: #92631a;
 }
@@ -607,5 +596,197 @@ dialog input[type="checkbox"] {
     grid-column: 2;
     grid-row: 1;
     padding-block: 2px;
+  }
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr));
+  gap: 26px 20px;
+  margin-top: 22px;
+}
+.shelf:empty {
+  display: none;
+}
+.shelf-book {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: left;
+  min-width: 0;
+  gap: 12px;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+.shelf-book small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.shelf-book .gold {
+  font-size: 14px;
+}
+.jacket {
+  display: block;
+  flex: none;
+  width: 46px;
+  aspect-ratio: 3/4.2;
+  border-radius: 3px 7px 7px 3px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px #17392d25,
+    0 6px 12px -5px #17392d40;
+  container-type: inline-size;
+  position: relative;
+  background: #f5f5f2;
+}
+.jacket img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.jacket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px #18392b11;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.shelf .jacket {
+  width: 100%;
+  transition: transform 0.18s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .shelf-book:hover .jacket {
+    transform: translateY(-3px);
+  }
+}
+.tone-0 {
+  --paper: #fbe6bd;
+  --print: #70471a;
+}
+.tone-1 {
+  --paper: #c8e8dc;
+  --print: #164937;
+}
+.tone-2 {
+  --paper: #d7e6fb;
+  --print: #244474;
+}
+.tone-3 {
+  --paper: #f9d9cf;
+  --print: #7b3828;
+}
+.printed {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: column;
+  background:
+    linear-gradient(90deg, #0001 4%, #fff4 5%, transparent 7%), var(--paper);
+  color: var(--print);
+  padding: 15% 10%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 8cqw;
+}
+.printed svg {
+  width: 16cqw;
+  height: 16cqw;
+}
+.printed b,
+.printed span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+}
+.printed b {
+  font-size: 14cqw;
+  line-height: 1.3;
+  -webkit-line-clamp: 4;
+  word-break: keep-all;
+}
+.book-detail {
+  gap: 16px;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.book-detail .jacket {
+  width: 86px;
+}
+.book-detail h3 {
+  margin: 0 0 4px;
+}
+.book-modes {
+  margin: 0 0 16px;
+}
+.book-modes button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 11px 4px;
+  font-size: 14px;
+}
+.cover-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+dialog .cover-inputs .photo {
+  margin: 0;
+  padding: 14px 4px;
+  font-size: 14px;
+}
+.cover-inputs .photo:focus-within {
+  outline: 3px solid #ecad48;
+}
+.cover-inputs .photo:has(:disabled) {
+  opacity: 0.6;
+}
+.cover-inputs > :first-child {
+  background: var(--green);
+  color: white;
+}
+.book-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 18px;
+}
+.book-fields .jacket {
+  width: 100%;
+}
+dialog .book-fields label:first-child {
+  margin: 0;
+}
+dialog .book-fields input:not([type="checkbox"]) {
+  padding: 11px;
+  margin-top: 5px;
+}
+.book-results {
+  max-height: 228px;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  padding: 0 5px;
+}
+.book-results .book {
+  padding: 10px 0;
+  font-size: 15px;
+}
+.book-results button:hover {
+  color: var(--green);
+}
+@media (max-width: 640px) {
+  .shelf {
+    grid-template-columns: repeat(auto-fill, minmax(min(115px, 100%), 1fr));
+    gap: 20px 16px;
+  }
+  .shelf-book {
+    font-size: 15px;
   }
 }

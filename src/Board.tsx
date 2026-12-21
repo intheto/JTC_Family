@@ -39,10 +39,13 @@ import {
   onDay,
   weekdays,
 } from "./calendar";
+import BookForm, { Cover } from "./BookForm";
 import Timetable from "./Timetable";
 const views = ["시간표", "월간"] as const;
 const client = db!;
 type Book = {
+  publisher: string;
+  has_cover: boolean;
   id: string;
   title: string;
   child: number;
@@ -211,15 +214,68 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
     [busy, lock] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const version = useRef(0);
+  // Covers are immutable. Avoid downloading the whole shelf on every realtime refresh.
+  const [covers, setCovers] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const missing = books
+      .filter((b) => b.has_cover && !covers[b.id])
+      .map((b) => b.id);
+    if (!missing.length) return;
+    let cancelled = false;
+    async function fetchCovers() {
+      const next: Record<string, string> = {};
+      while (missing.length && !cancelled) {
+        const { data } = await client
+          .from("books")
+          .select("id,cover")
+          .in("id", missing.splice(0, 24));
+        if (!data) break;
+        for (const row of data) if (row.cover) next[row.id] = row.cover;
+      }
+      if (!cancelled && Object.keys(next).length)
+        setCovers((old) => ({ ...old, ...next }));
+    }
+    void fetchCovers();
+    return () => {
+      cancelled = true;
+    };
+  }, [books, covers]);
+  function jacket(b: Book) {
+    return (
+      <Cover
+        title={b.title}
+        publisher={b.publisher}
+        cover={covers[b.id] ?? null}
+      />
+    );
+  }
   const load = useCallback(async () => {
     const run = ++version.current;
-    const [e, b, o, r] = await Promise.all(
-      ["entries", "books", "exchanges"]
-        .map((t) =>
-          client.from(t).select("*").order("created_at", { ascending: false }),
+    const [e, bookRows, o, r] = await Promise.all([
+      client
+        .from("entries")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      client
+        .from("books")
+        .select(
+          "id,title,publisher,has_cover,child,finished,report,coins,approved_by,approved_at",
         )
-        .concat([client.from("rates").select("*")]),
-    );
+        .order("created_at", { ascending: false }),
+      client
+        .from("exchanges")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      client.from("rates").select("*"),
+    ]);
+    // During a rolling upgrade, an older database can still serve the family board.
+    const b =
+      bookRows.error?.code === "42703"
+        ? await client
+            .from("books")
+            .select("*")
+            .order("created_at", { ascending: false })
+        : bookRows;
     if (version.current !== run) return;
     if (!e.data || !b.data || !o.data || !r.data?.length) {
       warn("데이터를 불러오지 못했어요. 새로고침해 주세요.");
@@ -263,7 +319,9 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
         warn(
           error?.message.includes("Not enough")
             ? "사용 가능한 코인이 부족해요."
-            : "이미 변경됐거나 처리할 수 없어요. 최신 내용을 확인해 주세요.",
+            : error?.message.includes("column") && modal?.kind === "book"
+              ? "책장 업데이트가 필요해요. 관리자에게 알려 주세요."
+              : "이미 변경됐거나 처리할 수 없어요. 최신 내용을 확인해 주세요.",
         );
       else show(undefined);
       await load();
@@ -329,7 +387,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const value = (key: string) => String(form.get(key) || "").trim();
-    if (!modal || modal.kind === "read") return;
+    if (!modal || modal.kind === "read" || modal.kind === "book") return;
     if (modal.kind === "rates") {
       const next = Object.fromEntries(
         Object.keys(rateNames).map((k) => [k, +value(k)]),
@@ -340,17 +398,6 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
     if (!title) {
       warn("제목을 입력해 주세요.");
       return;
-    }
-    if (modal.kind === "book") {
-      const assignments = form.getAll("child").map((id) => ({
-        title,
-        child: Number(id),
-      }));
-      if (!assignments.length) {
-        warn("책을 읽을 자녀를 한 명 이상 선택해 주세요.");
-        return;
-      }
-      return save(client.from("books").insert(assignments).select());
     }
     const kind = modal.kind;
     const body = {
@@ -449,23 +496,23 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
           : "읽는 중";
     return (
       <button
-        className="book"
+        className={tab === 2 ? "shelf-book" : "book"}
         key={b.id}
         onClick={() => show({ kind: "read", id: b.id })}
       >
-        <span className="cover">
-          <BookOpen size={22} />
-        </span>
+        {jacket(b)}
         <span className="grow">
           <strong>{b.title}</strong>
+          {tab === 2 && b.publisher && <small>{b.publisher}</small>}
           <small>
-            {names[b.child]} · {status}
+            {parent ? names[b.child] + " · " : ""}
+            {status}
           </small>
         </span>
         {b.coins ? (
           <strong className="gold">+{b.coins} JTC</strong>
         ) : (
-          <ChevronRight size={19} />
+          tab !== 2 && <ChevronRight size={19} />
         )}
       </button>
     );
@@ -591,7 +638,13 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                 : "읽는 중"}
         </small>
       </div>
-      <h3 className="booktitle">{b.title}</h3>
+      <div className="line book-detail">
+        {jacket(b)}
+        <div>
+          <h3 className="booktitle">{b.title}</h3>
+          {b.publisher && <small>{b.publisher}</small>}
+        </div>
+      </div>
       {b.report ? (
         <>
           <p className="report">{b.report}</p>
@@ -930,29 +983,31 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       {parent ? "독서 목록" : "읽을 책"} ·{" "}
                       {shelf.filter((b) => !b.coins).length}
                     </h2>
-                    {parent && (
-                      <button
-                        className="action"
-                        onClick={() => show({ kind: "book" })}
-                      >
-                        <Plus size={17} />책 추가
-                      </button>
-                    )}
+                    <button
+                      className="action"
+                      onClick={() => show({ kind: "book" })}
+                    >
+                      <Plus size={17} />책 추가
+                    </button>
                   </header>
                   <p className="tip">
                     감상문을 부모님이 확인하면 {rates.earn} JTC 코인이 쌓여요.
                   </p>
-                  {shelf
-                    .filter((b) => !b.coins)
-                    .sort((a, b) => Number(!!b.report) - Number(!!a.report))
-                    .map(bookCard)}
+                  <div className="shelf">
+                    {shelf
+                      .filter((b) => !b.coins)
+                      .sort((a, b) => Number(!!b.report) - Number(!!a.report))
+                      .map(bookCard)}
+                  </div>
                   {!shelf.some((b) => !b.coins) && (
                     <Empty>등록된 책이 없어요.</Empty>
                   )}
                 </section>
                 <section className="panel">
                   <h2>독서 기록 · {shelf.filter((b) => b.coins).length}</h2>
-                  {shelf.filter((b) => b.coins).map(bookCard)}
+                  <div className="shelf">
+                    {shelf.filter((b) => b.coins).map(bookCard)}
+                  </div>
                   {!shelf.some((b) => b.coins) && (
                     <Empty>확인이 끝난 감상문이 여기에 모여요.</Empty>
                   )}
@@ -1117,6 +1172,22 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
           {message}
           {modal.kind === "read" ? (
             read && readingState(read)
+          ) : modal.kind === "book" ? (
+            <BookForm
+              slot={slot}
+              child={child}
+              names={names}
+              busy={busy}
+              clearError={() => warn("")}
+              onSave={(book, readers) =>
+                void save(
+                  client
+                    .from("books")
+                    .insert(readers.map((child) => ({ ...book, child })))
+                    .select("id"),
+                )
+              }
+            />
           ) : (
             <form onSubmit={submit}>
               {modal.kind === "rates" ? (
@@ -1142,7 +1213,7 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
               ) : (
                 <>
                   <label>
-                    {modal.kind === "book" ? "책 제목" : "제목"}
+                    제목
                     <input
                       name="title"
                       required
@@ -1150,30 +1221,6 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       defaultValue={editing?.title}
                     />
                   </label>
-                  {modal.kind === "book" && (
-                    <fieldset
-                      className="book-readers"
-                      disabled={busy}
-                      onChange={() => warn("")}
-                    >
-                      <legend>
-                        책을 읽을 자녀 <small>여러 명 선택 가능</small>
-                      </legend>
-                      <div>
-                        {names.slice(2).map((name, i) => (
-                          <label key={i} className={"line t" + (i + 2)}>
-                            <input
-                              type="checkbox"
-                              name="child"
-                              value={i + 2}
-                              defaultChecked={child === i + 2}
-                            />
-                            {name}
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
                   {(modal.kind === "event" || modal.kind === "task") && (
                     <label>
                       대상
@@ -1266,18 +1313,16 @@ export default function Board({ me: { slot, names } }: { me: Profile }) {
                       )}
                     </>
                   )}
-                  {modal.kind !== "book" && (
-                    <label>
-                      내용
-                      <textarea
-                        name="detail"
-                        rows={4}
-                        maxLength={2000}
-                        defaultValue={editing?.detail}
-                        placeholder="장소나 준비물, 공유할 내용을 적어 주세요."
-                      />
-                    </label>
-                  )}
+                  <label>
+                    내용
+                    <textarea
+                      name="detail"
+                      rows={4}
+                      maxLength={2000}
+                      defaultValue={editing?.detail}
+                      placeholder="장소나 준비물, 공유할 내용을 적어 주세요."
+                    />
+                  </label>
                 </>
               )}
               <div className="row actions">
