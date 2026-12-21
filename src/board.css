@@ -730,27 +730,6 @@ dialog input[type="checkbox"] {
   padding: 11px 4px;
   font-size: 14px;
 }
-.cover-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 14px;
-}
-dialog .cover-inputs .photo {
-  margin: 0;
-  padding: 14px 4px;
-  font-size: 14px;
-}
-.cover-inputs .photo:focus-within {
-  outline: 3px solid #ecad48;
-}
-.cover-inputs .photo:has(:disabled) {
-  opacity: 0.6;
-}
-.cover-inputs > :first-child {
-  background: var(--green);
-  color: white;
-}
 .book-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);

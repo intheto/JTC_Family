@@ -22,20 +22,20 @@ Node.js 22.12 이상에서 `npm ci`를 실행하세요. `.env.example`을 `.env.
 
 - 부모는 일정에서 날짜를 선택해 학교·학원 일정을 추가합니다. 매주 반복을 선택하면 종료일까지 적용되며, 반복 일정의 편집과 삭제는 전체에 적용됩니다. 일자는 한국 시간 기준입니다.
 - 숙제는 부모가 지정하고 아이가 완료를 표시합니다. 가족 소식에는 다섯 명이 함께 볼 글을 올릴 수 있습니다.
-- 독서의 **책 추가**에서 부모와 아이 모두 앞표지를 찍거나 사진을 골라 제목을 인식하고 수정할 수 있습니다. 아이는 자기 책장에만 등록합니다. 부모는 제목으로 검색하거나 제목과 출판사를 직접 입력하고 자녀를 여러 명 선택할 수 있습니다. 표지 이미지가 없으면 제목으로 만든 표지가 표시됩니다.
+- 독서의 **책 추가**에서 부모와 아이 모두 **도서 검색** 또는 **직접 입력**으로 책을 등록할 수 있습니다. 검색할 때는 제목을 입력하고 필요하면 출판사로 결과를 좁힙니다. 직접 입력할 때는 제목과 출판사를 적습니다. 아이는 자기 책장에 등록하고 부모는 자녀를 여러 명 선택할 수 있습니다.
 - 아이는 책을 열어 완독을 체크하고 공책 사진에서 인식된 글을 수정해 제출합니다. 직접 입력도 가능합니다. 제출한 글은 잠기며, 부모 한 명이 읽고 확인할 때 한 번 적립됩니다.
 - 지갑에서 게임 시간이나 용돈을 신청합니다. 신청액은 지급 전까지 사용 가능 금액에서 제외되고, 지급하면 잔액에서 차감됩니다. 거절하면 예약이 해제됩니다. 교환은 가족끼리 직접 이행합니다.
 
 ## 책 검색 설정
 
-기존 설치는 프런트엔드 배포 전에 `supabase/migrations/20261221124816_book_covers.sql`을 적용합니다. `book-search`는 요청자의 액세스 토큰을 그대로 사용해 `members`에서 부모 권한을 확인합니다. Edge Function 자체에서 인증하므로 `supabase functions deploy book-search --no-verify-jwt`로 대상 프로젝트에 배포합니다.
+기존 설치는 프런트엔드 배포 전에 `supabase/migrations/20261221125621_book_registration.sql`까지 누락된 마이그레이션을 순서대로 적용합니다. `book-search`는 요청자의 액세스 토큰을 그대로 사용해 `members`에서 가족 구성원인지 확인합니다. Edge Function 자체에서 인증하므로 `supabase functions deploy book-search --no-verify-jwt`로 대상 프로젝트에 배포합니다.
 
 [카카오디벨로퍼스](https://developers.kakao.com/console/app)에서 앱을 생성한 뒤 **앱 → 플랫폼 키 → REST API 키**를 복사합니다. Supabase의 **Edge Functions → Secrets**에 `KAKAO_REST_API_KEY`로 저장하면 [Daum 책 검색](https://developers.kakao.com/docs/ko/daum-search/dev-guide)을 사용합니다. 키를 프런트엔드 환경 변수나 저장소에 넣지 마세요. 키가 없으면 [Open Library](https://openlibrary.org/dev/docs/api/search)를 사용합니다. 국내 도서나 판본 정보가 부족할 수 있습니다.
 
-외부 검색에는 부모가 입력한 제목과 출판사만 전달합니다. 검색 결과에서 선택한 표지는 주소를 저장하고, 사진은 기기에서 긴 변 400픽셀 이하의 JPEG로 줄인 뒤 등록할 때 저장합니다. 사진 원본은 서버로 보내지 않습니다.
+외부 검색에는 입력한 제목과 출판사만 전달합니다. 검색 결과에 표지가 있으면 이미지 주소를 저장합니다. 직접 입력하거나 표지가 없으면 책장에서 제목과 출판사로 표지를 만듭니다. 이전에 등록한 책의 표지는 유지됩니다.
 
 ## 기기 내 글자 인식
 
-표지나 감상문을 인식할 때만 별도 페이지에서 PaddleOCR.js와 ONNX Runtime Web을 불러옵니다. 감상문 사진은 네트워크로 전송하지 않고 글자로 변환한 후 처리 페이지를 제거합니다. 기기 사진첩 원본은 앱이 지우지 않습니다. 첫 실행은 수십 MB를 내려받으므로 Wi-Fi를 권합니다. 필체와 조명에 따라 결과에 오류가 있을 수 있습니다.
+감상문을 인식할 때만 별도 페이지에서 PaddleOCR.js와 ONNX Runtime Web을 불러옵니다. 감상문 사진은 네트워크로 전송하지 않고 글자로 변환한 후 처리 페이지를 제거합니다. 기기 사진첩 원본은 앱이 지우지 않습니다. 첫 실행은 수십 MB를 내려받으므로 Wi-Fi를 권합니다. 필체와 조명에 따라 결과에 오류가 있을 수 있습니다.
 
 PaddlePaddle의 [글자 영역 감지 모델](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/tree/e6f4fa85f00e168c862bc462aebca69eef9b3d3d)과 [한국어 인식 모델](https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec_onnx/tree/5c6f574b8e2230adf4287b33e736d71b9fabd28e)을 사용합니다. 원본 inference.onnx와 inference.yml을 변경 없이 tar로 묶었습니다. 라이선스는 [Apache 2.0](public/models/LICENSE.txt)입니다.

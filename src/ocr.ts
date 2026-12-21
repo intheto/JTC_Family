@@ -1,7 +1,5 @@
 // The separate page confines OpenCV's dynamic code generation to a short-lived document.
-function scan(
-  file: File,
-): Promise<{ text: string; cover: { title: string; publisher: string } }> {
+export function recognize(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const frame = document.createElement("iframe");
     frame.hidden = true;
@@ -15,7 +13,7 @@ function scan(
       if (e.origin !== location.origin || e.source !== frame.contentWindow)
         return;
       dispose();
-      if (typeof e.data?.text === "string") resolve(e.data);
+      if (typeof e.data?.text === "string") resolve(e.data.text);
       else reject(Error("OCR unavailable"));
     }
     const timer = setTimeout(() => {
@@ -27,11 +25,4 @@ function scan(
       frame.contentWindow?.postMessage(file, location.origin);
     document.body.append(frame);
   });
-}
-
-export async function recognize(file: File) {
-  return (await scan(file)).text;
-}
-export async function recognizeCover(file: File) {
-  return (await scan(file)).cover;
 }

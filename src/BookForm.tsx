@@ -1,7 +1,6 @@
-import { useState, type KeyboardEvent } from "react";
-import { Camera, ImagePlus, Search, Check, BookOpen } from "lucide-react";
+import { useState } from "react";
+import { Search, Pencil, ChevronRight, BookOpen } from "lucide-react";
 import { db } from "./db";
-import { thumbnail } from "./cover";
 
 export type BookDetails = {
   title: string;
@@ -36,36 +35,6 @@ export function Cover({ title, publisher, cover }: BookDetails) {
   );
 }
 
-function ImageInput({
-  onFile,
-  disabled,
-  camera,
-  children,
-}: {
-  onFile: (file: File) => void;
-  disabled: boolean;
-  camera?: boolean;
-  children: string;
-}) {
-  return (
-    <label className="photo">
-      {camera ? <Camera size={20} /> : <ImagePlus size={19} />}
-      {children}
-      <input
-        type="file"
-        accept="image/*"
-        capture={camera ? "environment" : undefined}
-        disabled={disabled}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) onFile(file);
-        }}
-      />
-    </label>
-  );
-}
-
 export default function BookForm({
   slot,
   child,
@@ -82,63 +51,45 @@ export default function BookForm({
   clearError: () => void;
 }) {
   const parent = slot < 2;
-  const [photo, setPhoto] = useState(true);
-  const [book, setBook] = useState(empty);
+  const [manual, setManual] = useState(false);
+  const [title, setTitle] = useState("");
+  const [publisher, setPublisher] = useState("");
+  const [selection, setSelection] = useState<BookDetails>();
   const [hint, setHint] = useState("");
   const [working, setWorking] = useState(false);
   const [matches, setMatches] = useState<SearchResponse>();
   const disabled = working || busy;
-  function reset(next: boolean) {
-    if (photo === next) return;
-    setPhoto(next);
-    setBook(empty);
+  const registering = manual || !!selection;
+  const book = selection ?? {
+    title: title.trim(),
+    publisher: publisher.trim(),
+    cover: null,
+  };
+
+  function clearResults() {
     setMatches(undefined);
     setHint("");
     clearError();
   }
-  async function pick(file: File) {
-    setWorking(true);
-    setHint("표지를 준비하고 있어요…");
-    clearError();
-    try {
-      const cover = await thumbnail(file);
-      setMatches(undefined);
-      if (!photo) {
-        setBook({ ...book, cover });
-        setHint("");
-        return;
-      }
-      setBook({ ...empty, cover });
-      setHint("표지에서 제목을 읽고 있어요. 처음에는 시간이 조금 걸려요.");
-      try {
-        const { recognizeCover } = await import("./ocr");
-        const info = await recognizeCover(file);
-        setBook({ ...info, cover });
-        setHint(
-          info.title
-            ? "제목이 맞는지 확인하고, 틀린 글자는 고쳐 주세요."
-            : "제목을 읽지 못했어요. 직접 적거나 다시 찍어 주세요.",
-        );
-      } catch {
-        setHint("표지는 준비됐어요. 제목을 직접 적거나 다시 찍어 주세요.");
-      }
-    } catch {
-      setHint("사진을 열지 못했어요. 다른 사진을 골라 주세요.");
-    } finally {
-      setWorking(false);
+  function switchMode(next: boolean) {
+    if (manual === next) return;
+    if (selection) {
+      setTitle(selection.title);
+      setPublisher(selection.publisher);
+      setSelection(undefined);
     }
+    setManual(next);
+    clearResults();
   }
   async function search() {
-    if (disabled || !book.title.trim() || !parent) return;
-    setMatches(undefined);
-    clearError();
+    clearResults();
     setWorking(true);
     setHint("책을 찾고 있어요…");
     try {
       const { data, error } = await db!.functions.invoke<SearchResponse>(
         "book-search",
         {
-          body: { title: book.title.trim(), publisher: book.publisher.trim() },
+          body: { title: title.trim(), publisher: publisher.trim() },
           timeout: 15000,
         },
       );
@@ -147,42 +98,21 @@ export default function BookForm({
       setHint(
         data.results.length
           ? data.source + "에서 찾은 책을 선택해 주세요."
-          : data.source +
-              "에서 찾지 못했어요. 제목과 출판사를 직접 입력해 등록할 수 있어요.",
+          : "찾는 책이 없어요. 검색어를 바꾸거나 직접 입력해 주세요.",
       );
     } catch {
-      setHint(
-        "책 검색에 연결할 수 없어요. 제목과 출판사를 직접 입력해 등록할 수 있어요.",
-      );
+      setHint("검색에 연결할 수 없어요. 직접 입력으로도 등록할 수 있어요.");
     } finally {
       setWorking(false);
     }
   }
-  function searchOnEnter(e: KeyboardEvent<HTMLInputElement>) {
-    if (!photo && e.key === "Enter" && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      void search();
-    }
-  }
-  function change(key: "title" | "publisher", value: string) {
-    setBook({ ...book, [key]: value });
-    setMatches(undefined);
-    setHint("");
-    clearError();
-  }
-  const showFields = !photo || !!book.cover;
-  const ready =
-    book.title.trim() && (photo ? book.cover : book.publisher.trim());
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (disabled) return;
-        if (!photo && !ready) {
-          void search();
-          return;
-        }
-        if (!ready) return;
+        if (disabled || !book.title) return;
+        if (!registering) return void search();
+        if (manual && !book.publisher) return;
         const readers = parent
           ? new FormData(e.currentTarget).getAll("child").map(Number)
           : [slot];
@@ -200,49 +130,53 @@ export default function BookForm({
         );
       }}
     >
-      {parent && (
-        <div className="filters book-modes">
-          <button
-            type="button"
-            disabled={disabled}
-            aria-pressed={photo}
-            className={photo ? "selected" : ""}
-            onClick={() => reset(true)}
-          >
-            <Camera size={17} />
-            표지 촬영
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            aria-pressed={!photo}
-            className={!photo ? "selected" : ""}
-            onClick={() => reset(false)}
-          >
-            <Search size={17} />
-            검색 · 직접 입력
-          </button>
-        </div>
-      )}
-      {photo && (
+      <div className="filters book-modes">
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={!manual}
+          className={!manual ? "selected" : ""}
+          onClick={() => switchMode(false)}
+        >
+          <Search size={17} />
+          도서 검색
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={manual}
+          className={manual ? "selected" : ""}
+          onClick={() => switchMode(true)}
+        >
+          <Pencil size={17} />
+          직접 입력
+        </button>
+      </div>
+      {selection ? (
         <>
-          <p className="tip">
-            앞표지만 화면에 가득 담아 주세요. 책장에는 작게 줄인 표지 사진이
-            저장돼요.
-          </p>
-          <div className="cover-inputs">
-            <ImageInput camera disabled={disabled} onFile={pick}>
-              {book.cover ? "다시 찍기" : "표지 찍기"}
-            </ImageInput>
-            <ImageInput disabled={disabled} onFile={pick}>
-              사진 선택
-            </ImageInput>
+          <div className="line book-detail">
+            <Cover {...selection} />
+            <div>
+              <h3 className="booktitle">{selection.title}</h3>
+              {selection.publisher && <small>{selection.publisher}</small>}
+            </div>
           </div>
+          <button
+            type="button"
+            className="sub"
+            disabled={busy}
+            onClick={() => {
+              setSelection(undefined);
+              setHint("다른 책을 선택해 주세요.");
+              clearError();
+            }}
+          >
+            검색 결과로 돌아가기
+          </button>
         </>
-      )}
-      {showFields && (
-        <div className="book-fields">
-          <Cover {...book} />
+      ) : (
+        <div className={manual ? "book-fields" : ""}>
+          {manual && <Cover {...book} />}
           <div>
             <label>
               책 제목
@@ -250,52 +184,51 @@ export default function BookForm({
                 required
                 maxLength={120}
                 disabled={disabled}
-                value={book.title}
+                value={title}
                 placeholder={
-                  photo ? "책 제목을 적어 주세요" : "제목으로 검색하세요"
+                  manual
+                    ? "책 제목을 입력하세요"
+                    : "찾고 싶은 책 제목을 입력하세요"
                 }
-                onKeyDown={searchOnEnter}
-                onChange={(e) => change("title", e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearResults();
+                }}
               />
             </label>
             <label>
-              출판사 {photo && <small>(선택)</small>}
+              출판사 {!manual && <small>(선택)</small>}
               <input
+                required={manual}
                 maxLength={100}
                 disabled={disabled}
-                value={book.publisher}
+                value={publisher}
                 placeholder={
-                  photo ? "알고 있다면 적어 주세요" : "검색할 때는 생략 가능"
+                  manual
+                    ? "출판사를 입력하세요"
+                    : "출판사로 검색 범위를 좁힐 수 있어요"
                 }
-                onKeyDown={searchOnEnter}
-                onChange={(e) => change("publisher", e.target.value)}
+                onChange={(e) => {
+                  setPublisher(e.target.value);
+                  clearResults();
+                }}
               />
             </label>
           </div>
         </div>
       )}
-      {!photo && (
-        <div className="cover-inputs">
-          <button
-            className="action"
-            type="button"
-            disabled={disabled || !book.title.trim()}
-            onClick={search}
-          >
-            <Search size={17} />
-            도서 검색
-          </button>
-          <ImageInput disabled={disabled} onFile={pick}>
-            {book.cover ? "표지 변경" : "표지 선택"}
-          </ImageInput>
-        </div>
+      {!registering && (
+        <button className="primary wide" disabled={disabled || !title.trim()}>
+          <Search size={17} />
+          {working ? "검색 중…" : "검색하기"}
+        </button>
       )}
       {hint && (
         <p className="tip" role="status">
           {hint}
         </p>
       )}
-      {matches && matches.results.length > 0 && (
+      {!registering && matches && matches.results.length > 0 && (
         <div className="book-results">
           {matches.results.map((result, i) => (
             <button
@@ -304,13 +237,9 @@ export default function BookForm({
               className="book"
               disabled={disabled}
               onClick={() => {
-                setBook(result);
-                setMatches(undefined);
-                setHint(
-                  result.publisher
-                    ? "선택한 책의 정보를 확인해 주세요."
-                    : "이 책의 출판사를 입력해 주세요.",
-                );
+                setSelection(result);
+                setHint("");
+                clearError();
               }}
             >
               <Cover {...result} />
@@ -318,16 +247,15 @@ export default function BookForm({
                 <strong>{result.title}</strong>
                 <small>{result.publisher || "출판사 미상"}</small>
               </span>
-              <Check size={18} />
+              <ChevronRight size={18} />
             </button>
           ))}
         </div>
       )}
-      {!photo && !book.cover && !matches?.results.length && (
-        <p className="tip">표지가 없으면 제목과 출판사로 표지를 만들어요.</p>
-      )}
+      {manual && <p className="tip">제목과 출판사로 표지를 만들어요.</p>}
       {parent && (
         <fieldset
+          hidden={!registering}
           className="book-readers"
           disabled={busy}
           onChange={() => {
@@ -353,9 +281,14 @@ export default function BookForm({
           </div>
         </fieldset>
       )}
-      <button className="primary wide" disabled={disabled || !ready}>
-        {busy ? "등록 중…" : "책장에 등록"}
-      </button>
+      {registering && (
+        <button
+          className="primary wide"
+          disabled={disabled || !book.title || (manual && !book.publisher)}
+        >
+          {busy ? "등록 중…" : "책장에 등록"}
+        </button>
+      )}
     </form>
   );
 }

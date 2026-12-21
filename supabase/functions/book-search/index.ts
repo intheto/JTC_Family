@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
     );
     if (!profile.ok) return reply({}, 401);
     const members = await profile.json();
-    if (members.length !== 1 || ![0, 1].includes(members[0].slot))
+    if (members.length !== 1 || ![0, 1, 2, 3, 4].includes(members[0].slot))
       return reply({}, 403);
     const body = await req.json().catch(() => null);
     const title = typeof body?.title === "string" ? body.title.trim() : "";

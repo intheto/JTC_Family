@@ -1,4 +1,3 @@
-import { readCover } from "./cover";
 import { PaddleOCR } from "@paddleocr/paddleocr-js";
 
 export async function recognize(file: File) {
@@ -31,13 +30,10 @@ export async function recognize(file: File) {
       textDetLimitType: "max",
       textRecScoreThresh: 0.35,
     });
-    return {
-      cover: readCover(result.items),
-      text: result.items
-        .map((item) => item.text)
-        .join("\n")
-        .trim(),
-    };
+    return result.items
+      .map((item) => item.text)
+      .join("\n")
+      .trim();
   } finally {
     canvas.width = canvas.height = 0;
     ocr.dispose();
@@ -52,7 +48,7 @@ window.addEventListener("message", async (event) => {
   )
     return;
   try {
-    parent.postMessage(await recognize(event.data), location.origin);
+    parent.postMessage({ text: await recognize(event.data) }, location.origin);
   } catch {
     parent.postMessage({ error: true }, location.origin);
   }
